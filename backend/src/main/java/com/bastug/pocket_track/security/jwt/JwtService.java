@@ -2,7 +2,6 @@ package com.bastug.pocket_track.security.jwt;
 
 import com.bastug.pocket_track.entity.User;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -16,9 +15,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class JwtService {
     private final JwtEncoder jwtEncoder;
-
-    @Value("${security.jwt.expiration}")
-    private long jwtExpiration;
+    private final JwtProperties jwtProperties;
 
     public String generateToken(User user) {
         Instant now = Instant.now();
@@ -26,7 +23,7 @@ public class JwtService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(user.getUsername())
                 .issuedAt(now)
-                .expiresAt(now.plusMillis(jwtExpiration))
+                .expiresAt(now.plusMillis(jwtProperties.expiration()))
                 .claim("id", user.getId())
                 .build();
 
@@ -37,5 +34,9 @@ public class JwtService {
         return jwtEncoder
                 .encode(JwtEncoderParameters.from(header, claims))
                 .getTokenValue();
+    }
+
+    public long getExpirationSeconds() {
+        return jwtProperties.expiration() / 1000;
     }
 }

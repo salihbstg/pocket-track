@@ -5,9 +5,10 @@ import jakarta.validation.constraints.Size;
 
 public record CreateUser(
         @NotBlank(message = "Kullanıcı adı boş olamaz.")
+        @Size(min = 3, max = 30, message = "Kullanıcı adı 3-30 karakter aralığında olmalıdır.")
         String username,
-        @Size(min = 5, max = 15,message = "Şifre 5-15 karakter aralığında olmalıdır.")
         @NotBlank(message = "Şifre boş olamaz.")
+        @Size(min = 8, max = 72, message = "Şifre 8-72 karakter aralığında olmalıdır.")
         String password
 ) {
 }

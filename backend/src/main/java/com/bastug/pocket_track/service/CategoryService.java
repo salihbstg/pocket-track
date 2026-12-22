@@ -4,13 +4,13 @@ import com.bastug.pocket_track.dto.category.CategoryResponse;
 import com.bastug.pocket_track.dto.category.CreateCategoryRequest;
 import com.bastug.pocket_track.entity.Category;
 import com.bastug.pocket_track.entity.User;
+import com.bastug.pocket_track.exception.CategoryInUseException;
 import com.bastug.pocket_track.exception.CategoryNotFoundException;
 import com.bastug.pocket_track.mapper.CategoryMapper;
 import com.bastug.pocket_track.repository.CategoryRepository;
 import com.bastug.pocket_track.repository.ExpenseRepository;
 import com.bastug.pocket_track.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,27 +35,25 @@ public class CategoryService {
         return categoryMapper.toResponseList(categoryRepository.findByUser(user));
     }
 
-    public CategoryResponse getCategoryById(int id) {
+    public CategoryResponse getCategoryById(Long id) {
         return categoryMapper.toResponse(findOwnedCategory(id));
     }
 
-    public CategoryResponse updateCategory(int id, CreateCategoryRequest request) {
+    public CategoryResponse updateCategory(Long id, CreateCategoryRequest request) {
         Category category = findOwnedCategory(id);
         category.setName(request.name());
         return categoryMapper.toResponse(categoryRepository.save(category));
     }
 
-    public void deleteById(int id) {
+    public void deleteById(Long id) {
         Category category = findOwnedCategory(id);
         if (expenseRepository.existsByCategory(category)) {
-            // Harcamalar kategoriye bağlı (NOT NULL FK); kullanılmış kategori silinmez, veri bütünlüğü korunur.
-            throw new DataIntegrityViolationException("Bu kategori harcamalarda kullanıldığı için silinemez.");
+            throw new CategoryInUseException();
         }
         categoryRepository.delete(category);
     }
 
-    // Kategori yoksa veya başka kullanıcıya aitse aynı hata döner: varlığı sızdırılmaz.
-    private Category findOwnedCategory(int id) {
+    private Category findOwnedCategory(Long id) {
         User user = currentUserService.findCurrentUser();
         return categoryRepository.findByIdAndUser(id, user).orElseThrow(CategoryNotFoundException::new);
     }

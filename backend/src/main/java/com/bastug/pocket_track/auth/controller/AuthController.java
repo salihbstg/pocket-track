@@ -7,6 +7,7 @@ import com.bastug.pocket_track.dto.user.CreateUser;
 import com.bastug.pocket_track.dto.user.UserResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,13 +21,13 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest loginRequest){
+    ResponseEntity<LoginResponse> login(@RequestBody @Valid LoginRequest loginRequest) {
         return ResponseEntity.ok(authService.login(loginRequest));
     }
 
     @PostMapping("/register")
-    ResponseEntity<UserResponse> createUser(@RequestBody @Valid CreateUser createUser){
-        return ResponseEntity.ok(authService.createUser(createUser));
+    ResponseEntity<UserResponse> createUser(@RequestBody @Valid CreateUser createUser) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.createUser(createUser));
     }
 
 }

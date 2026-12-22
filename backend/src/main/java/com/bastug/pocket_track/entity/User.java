@@ -17,16 +17,17 @@ public class User {
     @Version
     private Long version;
 
-    @Column(unique = true,nullable = false)
+    @Column(unique = true, nullable = false)
     private String username;
+
     @Column(nullable = false)
     private String password;
 
-    @Column(nullable = false)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
     @PrePersist
-    public void prePersist(){
-        this.balance=BigDecimal.ZERO;
+    public void prePersist() {
+        this.balance = BigDecimal.ZERO;
     }
 }

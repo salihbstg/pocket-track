@@ -1,7 +1,7 @@
 package com.bastug.pocket_track.security.jwt;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -15,24 +15,18 @@ import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
 
 @Configuration
+@EnableConfigurationProperties(JwtProperties.class)
 public class JwtConfig {
     private static final int MIN_KEY_BYTES = 32;
 
-    @Value("${security.jwt.secret}")
-    private String jwtSecret;
-
-    @Value("${security.jwt.expiration}")
-    private long jwtExpirationMillis;
-
-    // Hatalı ayar ilk girişte değil, uygulama açılırken fark edilir. Secret değeri hata mesajına yazılmaz.
     @Bean
-    SecretKey secretKey() {
-        if (jwtExpirationMillis < 1000) {
+    SecretKey secretKey(JwtProperties jwtProperties) {
+        if (jwtProperties.expiration() < 1000) {
             throw new IllegalStateException("security.jwt.expiration en az 1000 ms olmalıdır.");
         }
         byte[] decodedKey;
         try {
-            decodedKey = Base64.getDecoder().decode(jwtSecret.trim());
+            decodedKey = Base64.getDecoder().decode(jwtProperties.secret().trim());
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("security.jwt.secret geçerli bir Base64 değeri değil.");
         }
@@ -51,7 +45,7 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey secretKey){
+    JwtDecoder jwtDecoder(SecretKey secretKey) {
         return NimbusJwtDecoder.withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();

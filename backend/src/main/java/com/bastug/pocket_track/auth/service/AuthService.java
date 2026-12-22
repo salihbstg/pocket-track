@@ -6,15 +6,15 @@ import com.bastug.pocket_track.dto.user.CreateUser;
 import com.bastug.pocket_track.dto.user.UserResponse;
 import com.bastug.pocket_track.entity.User;
 import com.bastug.pocket_track.exception.InvalidCredentialsException;
-import com.bastug.pocket_track.exception.UserAlreadyExitsException;
-import com.bastug.pocket_track.exception.UserNotFoundException;
+import com.bastug.pocket_track.exception.UserAlreadyExistsException;
 import com.bastug.pocket_track.mapper.UserMapper;
 import com.bastug.pocket_track.repository.UserRepository;
 import com.bastug.pocket_track.security.jwt.JwtService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -24,30 +24,32 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserMapper userMapper;
 
-    @Value("${security.jwt.expiration}")
-    private long expiration;
-
     public LoginResponse login(LoginRequest loginRequest) {
-        User user = userRepository.findByUsername(loginRequest.username()).orElseThrow(() -> new InvalidCredentialsException("Hatalı kullanıcı adı veya şifre"));
-        if (passwordEncoder.matches(loginRequest.password(), user.getPassword())) {
-            return new LoginResponse(
-                    jwtService.generateToken(user),
-                    "Bearer",
-                    expiration / 1000
-            );
-        } else {
+        User user = userRepository.findByUsername(normalize(loginRequest.username()))
+                .orElseThrow(() -> new InvalidCredentialsException("Hatalı kullanıcı adı veya şifre"));
+        if (!passwordEncoder.matches(loginRequest.password(), user.getPassword())) {
             throw new InvalidCredentialsException("Hatalı kullanıcı adı veya şifre");
         }
-
+        return new LoginResponse(
+                jwtService.generateToken(user),
+                "Bearer",
+                jwtService.getExpirationSeconds()
+        );
     }
 
     public UserResponse createUser(CreateUser createUser) {
-        if (userRepository.existsByUsername(createUser.username())) {
-            throw new UserAlreadyExitsException();
+        String username = normalize(createUser.username());
+        if (userRepository.existsByUsername(username)) {
+            throw new UserAlreadyExistsException();
         }
         User user = userMapper.toEntity(createUser);
+        user.setUsername(username);
         user.setPassword(passwordEncoder.encode(createUser.password()));
         User savedUser = userRepository.save(user);
         return userMapper.toResponse(savedUser);
+    }
+
+    private static String normalize(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
     }
 }

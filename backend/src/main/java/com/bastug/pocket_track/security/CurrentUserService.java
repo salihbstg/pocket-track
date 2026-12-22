@@ -1,6 +1,7 @@
 package com.bastug.pocket_track.security;
 
 import com.bastug.pocket_track.entity.User;
+import com.bastug.pocket_track.exception.InvalidCredentialsException;
 import com.bastug.pocket_track.exception.UserNotFoundException;
 import com.bastug.pocket_track.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,9 @@ public class CurrentUserService {
     public User findCurrentUser() {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
-        assert authentication != null;
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new InvalidCredentialsException("Kimlik doğrulaması gerekli.");
+        }
         String username = authentication.getName();
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
