@@ -9,6 +9,7 @@ import com.bastug.pocket_track.exception.CategoryNotFoundException;
 import com.bastug.pocket_track.mapper.CategoryMapper;
 import com.bastug.pocket_track.repository.CategoryRepository;
 import com.bastug.pocket_track.repository.ExpenseRepository;
+import com.bastug.pocket_track.repository.IncomeRepository;
 import com.bastug.pocket_track.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
     private final ExpenseRepository expenseRepository;
+    private final IncomeRepository incomeRepository;
     private final CurrentUserService currentUserService;
 
     public CategoryResponse createCategory(CreateCategoryRequest createCategoryRequest) {
@@ -47,7 +49,7 @@ public class CategoryService {
 
     public void deleteById(Long id) {
         Category category = findOwnedCategory(id);
-        if (expenseRepository.existsByCategory(category)) {
+        if (expenseRepository.existsByCategory(category) || incomeRepository.existsByCategory(category)) {
             throw new CategoryInUseException();
         }
         categoryRepository.delete(category);
